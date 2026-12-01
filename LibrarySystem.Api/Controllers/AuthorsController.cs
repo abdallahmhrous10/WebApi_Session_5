@@ -1,7 +1,6 @@
 ﻿using LibrarySystem.Api.Common;
 using LibrarySystem.Api.Data.Services;
 using LibrarySystem.Api.Dtos.Author;
-using LibrarySystem.Api.Dtos.Author;
 using LibrarySystem.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

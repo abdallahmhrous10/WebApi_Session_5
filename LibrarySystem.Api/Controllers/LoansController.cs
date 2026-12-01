@@ -1,5 +1,4 @@
 ﻿using LibrarySystem.Api.Dtos.Loans;
-using LibrarySystem.Api.Dtos.Loans;
 using LibrarySystem.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
