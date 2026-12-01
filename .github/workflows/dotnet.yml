@@ -1,0 +1,62 @@
+name: LibrarySystem CI-CD
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+  pull_request:
+    branches:
+      - main
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  build-and-test:
+
+    name: Build and Test
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      # 1. Download repository source code
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+
+      # 2. Install .NET 10 SDK
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # 3. Restore NuGet Packages
+      - name: Restore Dependencies
+        run: dotnet restore
+
+      # 4. Build the Solution
+      - name: Build Solution
+        run: dotnet build --configuration Release --no-restore
+
+      # 5. Run Unit Tests
+      - name: Run Unit Tests
+        run: dotnet test --configuration Release --no-build --logger "console;verbosity=normal"
+
+      # 6. Publish API
+      - name: Publish API
+        run: dotnet publish ./LibrarySystem.Api/LibrarySystem.Api.csproj --configuration Release --no-restore --output "${{ runner.temp }}/librarysystem-publish"
+
+      # 7. Save published files as an Artifact
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LibrarySystem-API
+          path: ${{ runner.temp }}/librarysystem-publish/
+          if-no-files-found: error
+          retention-days: 7
