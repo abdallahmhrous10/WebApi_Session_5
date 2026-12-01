@@ -3,7 +3,6 @@ using LibrarySystem.Api.Common;
 using LibrarySystem.Api.Data;
 using LibrarySystem.Api.Data.Repositories;
 using LibrarySystem.Api.Dtos.Borrowers;
-using LibrarySystem.Api.Dtos.Borrowers;
 using LibrarySystem.Api.Models;
 using Microsoft.EntityFrameworkCore;
 

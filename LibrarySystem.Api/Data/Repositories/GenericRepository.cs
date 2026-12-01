@@ -1,6 +1,5 @@
 ﻿using LibrarySystem.Api.Common;
 using Microsoft.EntityFrameworkCore;
-
 namespace LibrarySystem.Api.Data.Repositories
 {
     public class GenericRepository<T> : IGenericRepository<T> where T : class,IEntity

@@ -9,7 +9,6 @@ using LibrarySystem.Api.Models;
 using LibrarySystem.Api.Services;
 using Microsoft.EntityFrameworkCore;
 using LibrarySystem.Api.Authentication;
-using LibrarySystem.Api.Data.Services;
 using LibrarySystem.Api.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;

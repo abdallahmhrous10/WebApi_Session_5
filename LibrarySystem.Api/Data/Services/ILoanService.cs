@@ -1,6 +1,5 @@
 ﻿using LibrarySystem.Api.Common;
 using LibrarySystem.Api.Dtos.Loans;
-using LibrarySystem.Api.Dtos.Loans;
 using LibrarySystem.Api.Models;
 
 namespace LibrarySystem.Api.Services;
