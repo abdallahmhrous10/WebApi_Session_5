@@ -20,43 +20,74 @@ jobs:
 
   build-and-test:
 
-    name: Build and Test
+    name: Build, Test and Docker
 
     runs-on: ubuntu-latest
 
     steps:
 
-      # 1. Download repository source code
+      # 1. Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v7
 
-      # 2. Install .NET 10 SDK
+      # 2. Setup .NET 10
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
-      # 3. Restore NuGet Packages
+      # 3. Restore dependencies
       - name: Restore Dependencies
         run: dotnet restore
 
-      # 4. Build the Solution
+      # 4. Build Solution
       - name: Build Solution
         run: dotnet build --configuration Release --no-restore
 
-      # 5. Run Unit Tests
+      # 5. Run xUnit Tests
       - name: Run Unit Tests
         run: dotnet test --configuration Release --no-build --logger "console;verbosity=normal"
 
-      # 6. Publish API
+      # 6. Setup Docker Buildx
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # 7. Build Docker Image
+      - name: Build Docker Image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./LibrarySystem.Api/Dockerfile
+          push: false
+          load: true
+          tags: librarysystem-api:ci
+
+      # 8. Verify Docker Image
+      - name: Inspect Docker Image
+        run: docker image inspect librarysystem-api:ci
+
+      # 9. Save Docker Image as TAR
+      - name: Save Docker Image
+        run: docker save librarysystem-api:ci -o "${{ runner.temp }}/librarysystem-api.tar"
+
+      # 10. Publish API
       - name: Publish API
         run: dotnet publish ./LibrarySystem.Api/LibrarySystem.Api.csproj --configuration Release --no-restore --output "${{ runner.temp }}/librarysystem-publish"
 
-      # 7. Save published files as an Artifact
-      - name: Upload Build Artifact
+      # 11. Upload Published API
+      - name: Upload API Artifact
         uses: actions/upload-artifact@v7
         with:
           name: LibrarySystem-API
           path: ${{ runner.temp }}/librarysystem-publish/
+          if-no-files-found: error
+          retention-days: 7
+
+      # 12. Upload Docker Image
+      - name: Upload Docker Image Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: LibrarySystem-Docker-Image
+          path: ${{ runner.temp }}/librarysystem-api.tar
           if-no-files-found: error
           retention-days: 7

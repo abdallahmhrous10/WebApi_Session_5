@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".dockerignore" />
+  </Folder>
   <Project Path="LibrarySystem.Api/LibrarySystem.Api.csproj" />
   <Project Path="LibrarySystem.Tests/LibrarySystem.Tests.csproj" Id="e3e980fc-9012-4f43-a465-7c86e7cce4ae" />
 </Solution>

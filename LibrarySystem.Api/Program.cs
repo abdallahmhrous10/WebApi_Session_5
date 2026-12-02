@@ -1,7 +1,10 @@
+
+using LibrarySystem.Api.Data;
 using LibrarySystem.Api.Extensions;
 using LibrarySystem.Api.Filters;
 using LibrarySystem.Api.Identity;
 using LibrarySystem.Api.Middlewares;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using ServiceCollectionExtensions = LibrarySystem.Api.Extensions.ServiceCollectionExtensions;
 
@@ -13,17 +16,23 @@ public class Program
     {
         var builder = WebApplication.CreateBuilder(args);
 
-        // Controllers + Global Action Filter
+        // ==========================================
+        // 1. Controllers + Global Action Filter
+        // ==========================================
+
         builder.Services.AddControllers(options =>
         {
             options.Filters.AddService<ActionLoggingFilter>();
         });
 
-        // OpenAPI
+        // ==========================================
+        // 2. OpenAPI + Swagger
+        // ==========================================
+
         builder.Services.AddOpenApi();
+
         builder.Services.AddEndpointsApiExplorer();
 
-        // Swagger + JWT Bearer
         builder.Services.AddSwaggerGen(options =>
         {
             options.AddSecurityDefinition(
@@ -44,52 +53,114 @@ public class Program
                 });
         });
 
-        // Register all application services.
+        // ==========================================
+        // 3. Register Application Services
+        // ==========================================
+
         builder.Services.AddLibrarySystem(
             builder.Configuration);
 
-        // Logging
+        // ==========================================
+        // 4. Logging
+        // ==========================================
+
         builder.Logging.ClearProviders();
+
         builder.Logging.AddConsole();
+
         builder.Logging.AddDebug();
+
+        // ==========================================
+        // 5. Build Application
+        // ==========================================
 
         var app = builder.Build();
 
-        // Seed Identity Roles and initial Admin.
-        using (var scope = app.Services.CreateScope())
+        // ==========================================
+        // 6. Development Configuration
+        // ==========================================
+
+        if (app.Environment.IsDevelopment())
+        {
+            // Enable OpenAPI and Swagger
+            app.MapOpenApi();
+
+            app.UseSwagger();
+
+            app.UseSwaggerUI();
+
+            // Apply database migrations
+            await using var scope =
+                app.Services.CreateAsyncScope();
+
+            var services = scope.ServiceProvider;
+
+            var dbContext =
+                services.GetRequiredService<LibraryDbContext>();
+
+            await dbContext.Database.MigrateAsync();
+        }
+
+        // ==========================================
+        // 7. Seed Identity Roles and Admin
+        // ==========================================
+
+        await using (var scope =
+            app.Services.CreateAsyncScope())
         {
             await IdentitySeeder.SeedAsync(
                 scope.ServiceProvider,
                 app.Configuration);
         }
 
-        if (app.Environment.IsDevelopment())
-        {
-            app.MapOpenApi();
+        // ==========================================
+        // 8. Custom Middlewares
+        // ==========================================
 
-            app.UseSwagger();
-            app.UseSwaggerUI();
-        }
-
-        // Middlewares
         app.UseMiddleware<RequestLoggingMiddleware>();
 
         app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-        app.UseHttpsRedirection();
+        // ==========================================
+        // 9. HTTPS Redirection
+        // ==========================================
+
+        if (!app.Configuration.GetValue<bool>(
+                "DisableHttpsRedirection"))
+        {
+            app.UseHttpsRedirection();
+        }
+
+        // ==========================================
+        // 10. Routing
+        // ==========================================
 
         app.UseRouting();
 
-        // CORS
+        // ==========================================
+        // 11. CORS
+        // ==========================================
+
         app.UseCors(
             ServiceCollectionExtensions.FrontendCorsPolicy);
 
-        // Authentication must run before Authorization.
+        // ==========================================
+        // 12. Authentication & Authorization
+        // ==========================================
+
         app.UseAuthentication();
 
         app.UseAuthorization();
 
+        // ==========================================
+        // 13. Map Controllers
+        // ==========================================
+
         app.MapControllers();
+
+        // ==========================================
+        // 14. Run Application
+        // ==========================================
 
         await app.RunAsync();
     }

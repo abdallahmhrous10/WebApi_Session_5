@@ -1,0 +1,68 @@
+
+services:
+
+  # SQL Server Database
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: librarysystem-db
+
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+
+    ports:
+      - "14333:1433"
+
+    volumes:
+      - librarysystem-data:/var/opt/mssql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 40s
+
+    restart: unless-stopped
+
+
+  # ASP.NET Core API
+  api:
+    build:
+      context: .
+      dockerfile: LibrarySystem.Api/Dockerfile
+
+    container_name: librarysystem-api
+
+    ports:
+      - "8080:8080"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+
+      DisableHttpsRedirection: "true"
+
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=LibrarySystemDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=False;MultipleActiveResultSets=true"
+
+      Jwt__Issuer: ${JWT_ISSUER}
+      Jwt__Audience: ${JWT_AUDIENCE}
+      Jwt__SecretKey: ${JWT_SECRET_KEY}
+      Jwt__ExpirationInMinutes: "60"
+
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL}
+      SeedAdmin__UserName: ${SEED_ADMIN_USERNAME}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+
+volumes:
+  librarysystem-data:
